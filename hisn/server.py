@@ -1,18 +1,27 @@
-"""MCP server exposing Hisn's three tools. You write this file (mcp 2.2.0, the v2 SDK)."""
+"""MCP v2 server exposing Hisn's three triage tools."""
 from __future__ import annotations
 
 from mcp.server import MCPServer
+from hisn.tools import lookup_asset as _lookup_asset
+from hisn.tools import related_alerts as _related_alerts
+from hisn.retrieval import search_runbooks as _search_runbooks
 
 server = MCPServer("hisn-triage")
 
-# You write: register lookup_asset, search_runbooks and related_alerts as tools on `server`
-# with @server.tool(), using `hisn.tools` and `hisn.retrieval.search_runbooks` underneath. Each
-# tool needs the same name and parameters as in tools.py, and a non-empty docstring (the SDK
-# builds the tool's description from it and its JSON schema from the type hints).
-#
-# If an AI assistant writes `from mcp.server.fastmcp import FastMCP` here, that is v1 code: it
-# will not import under mcp 2.2.0. Use `MCPServer` as above, and say so in AI_USAGE.md.
+@server.tool()
+def lookup_asset(host: str) -> dict:
+    """Look up a host's owner, criticality and environment."""
+    return _lookup_asset(host)
 
+@server.tool()
+def search_runbooks(query: str, k: int = 3) -> list[dict]:
+    """Search the SOC runbooks and return relevant runbook IDs and snippets."""
+    return _search_runbooks(query, k)
+
+@server.tool()
+def related_alerts(rule_id: str, agent: str, around: str, window_minutes: int = 60) -> dict:
+    """Count related alerts on the same agent in an inclusive look-back window."""
+    return _related_alerts(rule_id, agent, around, window_minutes)
 
 if __name__ == "__main__":
-    server.run()  # stdio transport by default
+    server.run()
